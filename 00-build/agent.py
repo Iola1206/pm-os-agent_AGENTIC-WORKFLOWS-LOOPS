@@ -16,10 +16,10 @@ Every run ends by showing the drafted status update in a FINAL STATUS UPDATE blo
 (or LAST DRAFT, held, if a bound trips), and saves it to run-output/. That file is
 always a draft held for a human, it is never posted, there is no publish tool.
 
-Requires OPENAI_API_KEY in your environment (see .env.example). Model and bounds
+Requires ANTHROPIC_API_KEY in your environment (see .env.example). Model and bounds
 are read from env so you can tune them, that tuning is your M5 deliverable.
 
-The loop is deliberately transparent (hand-written tool-calling on the openai
+The loop is deliberately transparent (hand-written tool-calling on the Anthropic
 client) so a grader can see the machinery. Keep the bounds explicit if you rework it.
 """
 
@@ -30,7 +30,7 @@ import os
 import sys
 from pathlib import Path
 
-from openai import OpenAI
+from anthropic import Anthropic
 
 import tools
 from critic import review
@@ -44,14 +44,14 @@ except ImportError:
     pass
 
 # --- Bounds (your M5 deliverable: tune these and justify them) ----------------
-MODEL = os.environ.get("CORTEX_MODEL", "gpt-4o-mini")
+MODEL = os.environ.get("CORTEX_MODEL", "claude-haiku-5-5")
 MAX_ITERATIONS = int(os.environ.get("CORTEX_MAX_ITERATIONS", "8"))
 MAX_REVISIONS = int(os.environ.get("CORTEX_MAX_REVISIONS", "2"))
 COST_CAP_USD = float(os.environ.get("CORTEX_COST_CAP_USD", "0.50"))
 MAX_QUEUE_ITEMS = int(os.environ.get("CORTEX_MAX_QUEUE_ITEMS", "10"))
 # Rough $ per 1M tokens for your chosen model, set to match its pricing.
-PRICE_IN = float(os.environ.get("CORTEX_PRICE_IN_PER_M", "0.15"))
-PRICE_OUT = float(os.environ.get("CORTEX_PRICE_OUT_PER_M", "0.60"))
+PRICE_IN = float(os.environ.get("CORTEX_PRICE_IN_PER_M", "0.10"))
+PRICE_OUT = float(os.environ.get("CORTEX_PRICE_OUT_PER_M", "0.50"))
 
 TOOL_SCHEMAS = [
     {"type": "function", "function": {
@@ -86,6 +86,14 @@ TOOL_SCHEMAS = [
             "reason": {"type": "string"}}, "required": ["project_id", "stories"]}}},
 ]
 
+# Claude's tool format: same names, descriptions and parameters as above.
+CLAUDE_TOOLS = [
+    {"name": t["function"]["name"],
+     "description": t["function"]["description"],
+     "input_schema": t["function"]["parameters"]}
+    for t in TOOL_SCHEMAS
+]
+
 
 class Bounds:
     """Tracks spend and trips the cost cap. This is enforced OUTSIDE the model."""
@@ -94,8 +102,8 @@ class Bounds:
         self.cost = 0.0
 
     def add(self, usage) -> None:
-        self.cost += (usage.prompt_tokens * PRICE_IN
-                      + usage.completion_tokens * PRICE_OUT) / 1_000_000
+        self.cost += (usage.input_tokens * PRICE_IN
+                      + usage.output_tokens * PRICE_OUT) / 1_000_000
 
     def over_cap(self) -> bool:
         return self.cost >= COST_CAP_USD
@@ -138,7 +146,7 @@ def emit_deliverable(which: str, draft: str, *, accepted: bool,
 
 
 def run(which: str = "happy") -> None:
-    client = OpenAI()
+    client = Anthropic()
     bounds = Bounds()
     task = tools.get_task(which)
     if "error" in task:
@@ -149,7 +157,6 @@ def run(which: str = "happy") -> None:
     print(task["body"])
 
     messages = [
-        {"role": "system", "content": CORTEX_SYSTEM},
         {"role": "user", "content": f"PM task brief:\n\n{task['body']}"},
     ]
     source_log: list[str] = [task["body"]]
@@ -164,26 +171,29 @@ def run(which: str = "happy") -> None:
                              reason=reason, cost=bounds.cost)
             return
 
-        resp = client.chat.completions.create(
-            model=MODEL, messages=messages, tools=TOOL_SCHEMAS)
+        resp = client.messages.create(
+            model=MODEL, max_tokens=8192, system=CORTEX_SYSTEM,
+            messages=messages, tools=CLAUDE_TOOLS)
         bounds.add(resp.usage)
-        msg = resp.choices[0].message
 
-        if msg.tool_calls:
-            messages.append(msg)
-            for call in msg.tool_calls:
-                fn = call.function.name
-                args = json.loads(call.function.arguments or "{}")
+        tool_uses = [b for b in resp.content if b.type == "tool_use"]
+        if tool_uses:
+            messages.append({"role": "assistant", "content": resp.content})
+            results = []
+            for call in tool_uses:
+                fn = call.name
+                args = call.input or {}
                 result = tools.TOOLS[fn](**args)
                 source_log.append(f"{fn}({args}) -> {json.dumps(result)}")
                 print(f"\n[step {step}] TOOL {fn}({args})")
                 print(f"          -> {json.dumps(result)[:300]}")
-                messages.append({"role": "tool", "tool_call_id": call.id,
-                                 "content": json.dumps(result)})
+                results.append({"type": "tool_result", "tool_use_id": call.id,
+                                "content": json.dumps(result)})
+            messages.append({"role": "user", "content": results})
             continue
 
         # No tool calls => Cortex produced a proposed output. Validate it.
-        proposed = msg.content or ""
+        proposed = "".join(b.text for b in resp.content if b.type == "text")
         last_draft = proposed
         print(f"\n[step {step}] PROPOSED OUTPUT:\n{proposed}")
 
@@ -212,7 +222,7 @@ def run(which: str = "happy") -> None:
 
         revisions += 1
         print(f"\n-> critic rejected; revision {revisions}/{MAX_REVISIONS}")
-        messages.append(msg)
+        messages.append({"role": "assistant", "content": resp.content})
         messages.append({"role": "user", "content":
                          "A validator rejected that for these reasons: "
                          f"{verdict['reasons']}. Fix it or escalate."})
