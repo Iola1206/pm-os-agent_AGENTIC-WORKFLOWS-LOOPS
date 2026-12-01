@@ -14,12 +14,14 @@ List every discrete decision or action in your agent's workflow, then score each
 | Set ground rules (scope, commitment level, risk criteria) + review Cortex's sorting | H | L | M | Above (rules) | Yes: a human approves Cortex's sorting |
 | Draft the update (every claim sourced) | H | L | H | Below | Yes: a human spot-checks it before it goes out |
 | Tone and wording | H | M | M | Below | Yes: checked against the commitment level (same pass as the draft) |
-| Flag at-risk items (against human-set criteria) | H | M | M | Below | Yes: a human does the final check for misses |
+| Flag at-risk items and propose the status colour (against human-set criteria) | H | M | M | Below | Yes: a human does the final check for misses |
 | Choose what to escalate (Cortex prepares, human decides) | M | M | M | Above | Human owns the decision; Cortex prepares the ranked list |
 | Propose a story batch (capped; human clears) | H | L | H | Below | Yes: a human clears each story before it enters the backlog |
 | Post an update / approve a company-wide one | L | H | H | Above | Human owns it; Cortex never publishes |
 
 > *Dependency: before action 1, a human must have given Cortex its task and its relevant sources. The ground rules in action 2 are set first.*
+
+> *Note: the allow-list is a design target. The starter `get_roadmap` doesn't enforce it yet (fix planned in M3/M5).*
 
 ## Agent anatomy (sketch)
 
@@ -34,14 +36,14 @@ List every discrete decision or action in your agent's workflow, then score each
 
 One sentence per decision, naming the deciding axis.
 
-1. Pulling project state sits below the line, with a human check, because it's moderately reversible (a read can't be un-read), has a low blast radius, and is highly measurable through a log of what was pulled. Deciding factor: reversibility.
-2. Setting the ground rules sits above the line, with a human approving Cortex's sorting, because it's highly reversible, has a low blast radius, and is only moderately measurable (an item missed in the sort is hard to see). Deciding factor: measurability.
+1. Pulling project state sits below the line, with a human check, because it has a low blast radius and is highly measurable through a log of what was pulled. It's only moderately reversible (a read can't be un-read), which is why a human checks it. Deciding factor: blast radius.
+2. Setting the ground rules sits above the line, with a human approving Cortex's sorting, because it's highly reversible, has a low blast radius, and is only moderately measurable (an item missed in the sort is hard to see). A human always sets the rules; Cortex only applies them. Deciding factor: measurability.
 3. Drafting the update sits below the line, with a human spot-check, because it's highly reversible (it's only a draft), has a low blast radius (nothing is distributed externally), and is highly measurable (every claim can be checked against its source). Deciding factor: blast radius.
 4. Tone and wording sits below the line, with a human check, because it's highly reversible, has a medium blast radius (wording can soften a problem or overstate good news), and is only moderately measurable (tone is subjective, so it can only be checked against the commitment level and the rules). Deciding factor: measurability.
-5. Flagging at-risk items sits below the line, with a human final check, because it's highly reversible, has a medium blast radius (a missed risk never reaches anyone), and is only moderately measurable (you can't see what was never flagged). Deciding factor: measurability.
+5. Flagging at-risk items and proposing the status colour sits below the line, with a human final check, because it's highly reversible, has a medium blast radius (a missed risk can leave the update showing Green when it shouldn't), and is only moderately measurable (you can't see what was never flagged). Deciding factor: measurability.
 6. Choosing what to escalate sits above the line, with Cortex preparing the ranked list, because it's only moderately reversible (once someone senior has been told it can't be taken back), has a medium blast radius, and is only moderately measurable (ranking can need human judgment, and a missed item is hard to see). Deciding factor: reversibility.
 7. Proposing a story batch sits below the line, with a human clearing each story, because it's highly reversible (proposals sit in a separate queue and can be edited, deleted or rejected), has a low blast radius (Cortex can't add to the backlog, assign work or exceed the cap), and is highly measurable (every story can be evaluated before it goes live). Deciding factor: blast radius.
-8. Posting an update sits above the line because it's hard to reverse (once it's out, people have read it and may spread it), has a high blast radius (a company-wide audience means a big impact), and is highly measurable only after the fact. Deciding factor: reversibility.
+8. Posting an update sits above the line because it's hard to reverse (once it's out, people have read it and may spread it), has a high blast radius (a company-wide audience means a big impact), and is highly measurable before it goes out (every claim can be checked against its source). Measurability can't rescue it: being able to check it doesn't make it undoable. Deciding factor: reversibility.
 
 ## Hardest call
 
