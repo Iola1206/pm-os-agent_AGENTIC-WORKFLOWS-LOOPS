@@ -10,26 +10,39 @@ List every discrete decision or action in your agent's workflow, then score each
 
 | Decision / action | Reversibility (H/M/L) | Blast radius (H/M/L) | Measurability (H/M/L) | Above / Below | HITL? |
 |---|---|---|---|---|---|
-| _Pull project state + recent GitHub/Jira activity_ | H | L | H | Below | · |
-| _Draft the weekly leadership status update_ | H | M | M | Below | spot-check |
-| _Propose next sprint's stories from the PRD (within cap)_ | M | M | M | Below | spot-check |
-| _Post the update to a channel / commit a ship date_ | L | H | M | Above | required |
-| _Mark a launch gate green / merge or close a ticket_ | L | H | M | Above | required |
-| _…_ | | | | | |
+| Pull project state + activity (read-only, allow-list) | M | L | H | Below | Yes: a human checks a log of what was pulled |
+| Set ground rules (scope, commitment level, risk criteria) + review Cortex's sorting | H | L | M | Above (rules) | Yes: a human approves Cortex's sorting |
+| Draft the update (every claim sourced) | H | L | H | Below | Yes: a human spot-checks it before it goes out |
+| Tone and wording | H | M | M | Below | Yes: checked against the commitment level (same pass as the draft) |
+| Flag at-risk items (against human-set criteria) | H | M | M | Below | Yes: a human does the final check for misses |
+| Choose what to escalate (Cortex prepares, human decides) | M | M | M | Above | Human owns the decision; Cortex prepares the ranked list |
+| Propose a story batch (capped; human clears) | H | L | H | Below | Yes: a human clears each story before it enters the backlog |
+| Post an update / approve a company-wide one | L | H | H | Above | Human owns it; Cortex never publishes |
+
+> *Dependency: before action 1, a human must have given Cortex its task and its relevant sources. The ground rules in action 2 are set first.*
 
 ## Agent anatomy (sketch)
 
-- **Model:** _your default fast model + when you escalate to a frontier model, and why_
-- **Tools:** _project + activity lookup (read) · past-update search · roadmap · team norms · story proposal (capped) …_
-- **Memory:** _what persists across runs (roadmap, decisions, norms) vs. purged_
+- **Model:** a fast, lower-cost model by default ("don't use a sledgehammer to kill an ant"). Escalate to a frontier model when a draft fails the critic twice, or when sources are ambiguous or conflicting.
+- **Tools:** read-only project and activity lookup, limited to a human-set allow-list · past-update search · roadmap and team norms (read-only) · story proposal into a capped queue. No posting tool, no escalation tool, no write access to Jira or the backlog.
+- **Memory:** persists across runs: the roadmap, human-set rules (scope, commitment level, risk criteria), team norms, past updates. Purged after each run: raw data pulled from Slack, Jira and GitHub.
 - **Loop:** _placeholder, defined in M2 loop-spec.md_
 - **Bounds:** _placeholder, defined in M5 bounds-and-evals.md_
 - **Evals:** _placeholder, defined in M5 bounds-and-evals.md_
 
 ## The golden rule, applied
 
-_One sentence per above-the-line decision: why it stays human (which of reversibility / blast radius / measurability failed)._
+One sentence per decision, naming the deciding axis.
+
+1. Pulling project state sits below the line, with a human check, because it's moderately reversible (a read can't be un-read), has a low blast radius, and is highly measurable through a log of what was pulled. Deciding factor: reversibility.
+2. Setting the ground rules sits above the line, with a human approving Cortex's sorting, because it's highly reversible, has a low blast radius, and is only moderately measurable (an item missed in the sort is hard to see). Deciding factor: measurability.
+3. Drafting the update sits below the line, with a human spot-check, because it's highly reversible (it's only a draft), has a low blast radius (nothing is distributed externally), and is highly measurable (every claim can be checked against its source). Deciding factor: blast radius.
+4. Tone and wording sits below the line, with a human check, because it's highly reversible, has a medium blast radius (wording can soften a problem or overstate good news), and is only moderately measurable (tone is subjective, so it can only be checked against the commitment level and the rules). Deciding factor: measurability.
+5. Flagging at-risk items sits below the line, with a human final check, because it's highly reversible, has a medium blast radius (a missed risk never reaches anyone), and is only moderately measurable (you can't see what was never flagged). Deciding factor: measurability.
+6. Choosing what to escalate sits above the line, with Cortex preparing the ranked list, because it's only moderately reversible (once someone senior has been told it can't be taken back), has a medium blast radius, and is only moderately measurable (ranking can need human judgment, and a missed item is hard to see). Deciding factor: reversibility.
+7. Proposing a story batch sits below the line, with a human clearing each story, because it's highly reversible (proposals sit in a separate queue and can be edited, deleted or rejected), has a low blast radius (Cortex can't add to the backlog, assign work or exceed the cap), and is highly measurable (every story can be evaluated before it goes live). Deciding factor: blast radius.
+8. Posting an update sits above the line because it's hard to reverse (once it's out, people have read it and may spread it), has a high blast radius (a company-wide audience means a big impact), and is highly measurable only after the fact. Deciding factor: reversibility.
 
 ## Hardest call
 
-_Your toughest "above vs below" decision and how you resolved it. (Share this in `#cohort-channel`.)_
+**Where the commitment level and risk criteria get set.** I went back and forth on whether the commitment level (what an update may promise) should be its own human decision at the tone step, or be set up front. I moved it into action 2, so a human defines the commitment level and the risk criteria before Cortex starts, and Cortex then applies them when it writes tone and wording. The trade-off is that action 2 became busier, doing two jobs, but it keeps the map to eight actions and puts the decision with a human before Cortex gets near the update. The axis that settled it was **blast radius**: a wrong commitment going out across the board is high-stakes, so it has to be set by a human first.
