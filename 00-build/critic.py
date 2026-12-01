@@ -11,11 +11,25 @@ import re
 from prompts import CRITIC_SYSTEM
 
 
+def _extract_verdict(text: str):
+    """Return the first JSON object in `text` that carries a valid verdict, else None.
+    Tolerates code fences or stray words around the JSON."""
+    decoder = json.JSONDecoder()
+    for m in re.finditer(r"\{", text):
+        try:
+            obj, _ = decoder.raw_decode(text[m.start():])
+        except json.JSONDecodeError:
+            continue
+        if isinstance(obj, dict) and obj.get("verdict") in ("pass", "fail"):
+            return obj
+    return None
+
+
 def review(client, model: str, proposed_output: str, source_data: str) -> dict:
     """Return {"verdict": "pass"|"fail", "reasons": [...]} for a proposed output."""
     resp = client.messages.create(
         model=model,
-        max_tokens=1024,
+        max_tokens=4096,
         system=CRITIC_SYSTEM + "\n\nReply with ONLY a JSON object of the form "
                '{"verdict": "pass" or "fail", "reasons": ["..."]} and nothing else.',
         messages=[{"role": "user", "content":
@@ -24,11 +38,10 @@ def review(client, model: str, proposed_output: str, source_data: str) -> dict:
     )
     usage = resp.usage
     text = "".join(b.text for b in resp.content if b.type == "text")
-    try:
-        verdict = json.loads(re.search(r"\{.*\}", text, re.DOTALL).group(0))
-        if verdict.get("verdict") not in ("pass", "fail"):
-            raise ValueError("unexpected verdict value")
-    except (AttributeError, json.JSONDecodeError, TypeError, ValueError):
+    verdict = _extract_verdict(text)
+    if verdict is None:  # fail closed, but show WHY so it can be diagnosed
+        print(f"\n[critic] unparseable reply (stop_reason={resp.stop_reason}). "
+              f"Raw reply:\n{text[:1500]}\n")
         verdict = {"verdict": "fail", "reasons": ["critic returned unparseable output"]}
     verdict["_usage"] = {"prompt": usage.input_tokens, "completion": usage.output_tokens}
     return verdict
