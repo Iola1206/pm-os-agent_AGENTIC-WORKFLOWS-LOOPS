@@ -16,14 +16,15 @@
 
 ## A2: The loop I'd want, from instinct
 
-**1. What should make Cortex start?** A human instruction: Cortex fires when a request arrives.
+**1. What should make Cortex start?** A human instruction: Cortex fires when a request arrives. It could also be **scheduled**: it doesn't need to wait for someone to ask. A schedule a human has put in place (e.g. every Monday, do this) can be the trigger.
 
-**2. What does "done" mean for one run?** All the tasks asked for are executed in line with the instruction and the data provided. If the check fails, it isn't done: Cortex says it failed and why.
+**2. What does "done" mean for one run?** All the tasks asked for are executed in line with the instruction and the data provided. If the check fails, it isn't done: Cortex says it failed and why. The **critic** decides, not Cortex: Cortex does its part, and the critic looks at what it did versus what was actually required by the instruction.
 
 **3. When should it stop or hand off to a human?**
 - Before posting: the draft is held for my review, and nothing is posted.
 - When the check fails: it stops and says why, instead of marking it done.
 - When a human evaluation is a dependency for its next task: it waits for the human to do their part before it proceeds.
+- After 2 failed loops: it **stops and flags the failure**. It doesn't send a notification itself.
 
 **4. What does Cortex need to do the job?**
 - **Data:** Slack, Jira and every source of data that has been provided.
@@ -35,4 +36,4 @@
 
 ## A3: The one thing I'm least sure about
 
-_TBD_
+What types of failure can happen (e.g. data can't be pulled vs the critic rejects the draft), and how should each be treated across the whole architecture: how many tries, and who gets told?
