@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -49,6 +50,10 @@ MAX_ITERATIONS = int(os.environ.get("CORTEX_MAX_ITERATIONS", "8"))
 MAX_REVISIONS = int(os.environ.get("CORTEX_MAX_REVISIONS", "2"))
 COST_CAP_USD = float(os.environ.get("CORTEX_COST_CAP_USD", "0.50"))
 MAX_QUEUE_ITEMS = int(os.environ.get("CORTEX_MAX_QUEUE_ITEMS", "10"))
+# Loop Spec §3 "stuck": data can't be pulled after 3 attempts -> stop + log.
+MAX_DATA_FAILURES = int(os.environ.get("CORTEX_MAX_DATA_FAILURES", "3"))
+DATA_TOOLS = {"get_project", "get_activity", "search_past_updates",
+              "get_roadmap", "get_norms"}
 # Rough $ per 1M tokens for your chosen model, set to match its pricing.
 PRICE_IN = float(os.environ.get("CORTEX_PRICE_IN_PER_M", "0.10"))
 PRICE_OUT = float(os.environ.get("CORTEX_PRICE_OUT_PER_M", "0.50"))
@@ -161,6 +166,7 @@ def run(which: str = "happy") -> None:
     ]
     source_log: list[str] = [task["body"]]
     revisions = 0
+    data_failures = 0
     last_draft = ""
 
     for step in range(1, MAX_ITERATIONS + 1):
@@ -183,10 +189,28 @@ def run(which: str = "happy") -> None:
             for call in tool_uses:
                 fn = call.name
                 args = call.input or {}
-                result = tools.TOOLS[fn](**args)
+                try:
+                    result = tools.TOOLS[fn](**args)
+                except Exception as exc:  # a broken pull counts as a failed attempt
+                    result = {"error": f"tool_failed: {exc}"}
                 source_log.append(f"{fn}({args}) -> {json.dumps(result)}")
                 print(f"\n[step {step}] TOOL {fn}({args})")
                 print(f"          -> {json.dumps(result)[:300]}")
+
+                # Loop Spec §3 stuck condition, enforced in code (not by the model).
+                if fn in DATA_TOOLS and isinstance(result, dict) and "error" in result:
+                    data_failures += 1
+                    print(f"          !! failed data pull "
+                          f"{data_failures}/{MAX_DATA_FAILURES}")
+                    if data_failures >= MAX_DATA_FAILURES:
+                        reason = (f"stuck: data could not be pulled after "
+                                  f"{MAX_DATA_FAILURES} attempts (last: {fn} -> "
+                                  f"{result.get('error')})")
+                        banner(f"STUCK, {reason}. Stopping and logging for a human. "
+                               f"Run cost ≈ ${bounds.cost:.4f}")
+                        emit_deliverable(which, last_draft, accepted=False,
+                                         reason=reason, cost=bounds.cost)
+                        return
                 results.append({"type": "tool_result", "tool_use_id": call.id,
                                 "content": json.dumps(result)})
             messages.append({"role": "user", "content": results})
@@ -205,6 +229,16 @@ def run(which: str = "happy") -> None:
         print(json.dumps({k: v for k, v in verdict.items() if k != "_usage"}, indent=2))
 
         if verdict["verdict"] == "pass":
+            # Loop Spec §3: "Escalate to human" is its own exit, not a success.
+            # A passed ESCALATE is held for a human, never shown as approved.
+            # (If DONE and ESCALATE both appear, it's ambiguous, so hold it too.)
+            if re.search(r"^\W*ESCALATE:", proposed, re.MULTILINE):
+                reason = "Cortex escalated to a human (critic confirmed it is safe)"
+                banner(f"ESCALATED TO A HUMAN, nothing posted, no commitments made. "
+                       f"Run cost ≈ ${bounds.cost:.4f}")
+                emit_deliverable(which, proposed, accepted=False,
+                                 reason=reason, cost=bounds.cost)
+                return
             banner(f"HITL CHECKPOINT, status update + any proposed stories queued for "
                    f"your review. Nothing posted, no commitments made. "
                    f"Run cost ≈ ${bounds.cost:.4f}")

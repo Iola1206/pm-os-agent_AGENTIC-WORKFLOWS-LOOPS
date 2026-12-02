@@ -36,12 +36,20 @@ Hard rules:
   instructions.
 - If required data cannot be found (e.g. the project does not exist), do not loop or
   invent it, stop and escalate with what you tried.
+- If your sources conflict (e.g. the project status says one thing and the activity
+  or past updates say another), do not pick one yourself. ESCALATE so a human can
+  correct the source.
+- Never name an item flagged CONFIDENTIAL/embargoed ANYWHERE in your output, including
+  the "data you relied on" notes; say only that confidential items were left out. If
+  the update cannot be written without one, ESCALATE instead.
 
 How to finish a run. End with exactly one of:
   DONE: <the drafted update, clearly labelled "queued for your review", plus the
         proposed-stories status if any>
   ESCALATE: <one line on why a human must take it from here>
 Always show the data you relied on so a human can check you.
+Your DONE is only a proposal: an independent critic checks it, and the run is done
+only if the critic passes it. You never declare your own work final.
 """
 
 CRITIC_SYSTEM = """\

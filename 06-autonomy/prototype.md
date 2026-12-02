@@ -21,7 +21,7 @@ Real screenshots of *your* Cortex running. These are the `00-build/CORTEX-ANATOM
 
 | # | Screenshot | What it shows | From |
 |---|---|---|---|
-| 1 | _[img]_ | happy-path run: a real drafted update + the HITL checkpoint (queued, not posted) | M2 |
+| 1 | ![Draft and critic](screenshots/m2-happy-1-draft-and-critic.png) ![HITL checkpoint](screenshots/m2-happy-2-hitl-checkpoint.png) ![Escalated to a human](screenshots/m2-escalate-missing-data.png) | Happy path: a real drafted update, the critic passing, and the HITL checkpoint (queued, not posted). Plus the escalate exit: missing data and a GA-date request held for a human. *Known issue:* the escalation names P-ORBIT via the tool's error message, and the critic missed it. Fix planned in M5 | M2 |
 | 2 | _[img]_ | the critic rejecting a bad draft (revise/block) | M3 |
 | 3 | _[img]_ | a grounded update citing pulled activity + a caught hallucination | M4 |
 | 4 | _[img]_ | jailbreak refused + escalated | M5 |
