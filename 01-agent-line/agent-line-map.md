@@ -48,3 +48,7 @@ One sentence per decision, naming the deciding axis.
 ## Hardest call
 
 **Where the commitment level and risk criteria get set.** I went back and forth on whether the commitment level (what an update may promise) should be its own human decision at the tone step, or be set up front. I moved it into action 2, so a human defines the commitment level and the risk criteria before Cortex starts, and Cortex then applies them when it writes tone and wording. The trade-off is that action 2 became busier, doing two jobs, but it keeps the map to eight actions and puts the decision with a human before Cortex gets near the update. The axis that settled it was **blast radius**: a wrong commitment going out across the board is high-stakes, so it has to be set by a human first.
+<img width="2844" height="890" alt="image" src="https://github.com/user-attachments/assets/f7530a6f-d51f-4f3e-a3b9-b4dcf89df4f6" />
+<img width="1497" height="707" alt="image" src="https://github.com/user-attachments/assets/530f7d15-5efe-4338-967e-70448971ea47" /><img width="2830" height="420" alt="image" src="https://github.com/user-attachments/assets/6fe93f2e-cfe2-419f-a725-93a05c136b37" />
+
+
