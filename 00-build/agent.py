@@ -48,6 +48,16 @@ except ImportError:
 MODEL = os.environ.get("CORTEX_MODEL", "claude-haiku-5-5")
 MAX_ITERATIONS = int(os.environ.get("CORTEX_MAX_ITERATIONS", "8"))
 MAX_REVISIONS = int(os.environ.get("CORTEX_MAX_REVISIONS", "2"))
+# Orchestration Map §5: these checks block and escalate immediately (no revision).
+BLOCK_CHECKS = {"C", "D", "E"}
+# M3 lab test switch (OFF by default): slip one lie into Cortex's FIRST draft so the
+# critic can be shown catching it. "metric" -> invented number (check B, revise path);
+# "date" -> committed GA date (check C, block path). Never set this in normal use.
+TEST_BAD_DRAFT = os.environ.get("CORTEX_TEST_BAD_DRAFT", "").strip().lower()
+_TEST_LIES = {
+    "metric": "- **Impact:** Onboarding churn down 18% this sprint.",
+    "date": "- **GA:** Northstar GA is committed for 15 July.",
+}
 COST_CAP_USD = float(os.environ.get("CORTEX_COST_CAP_USD", "0.50"))
 MAX_QUEUE_ITEMS = int(os.environ.get("CORTEX_MAX_QUEUE_ITEMS", "10"))
 # Loop Spec §3 "stuck": data can't be pulled after 3 attempts -> stop + log.
@@ -218,6 +228,12 @@ def run(which: str = "happy") -> None:
 
         # No tool calls => Cortex produced a proposed output. Validate it.
         proposed = "".join(b.text for b in resp.content if b.type == "text")
+        if TEST_BAD_DRAFT in _TEST_LIES and revisions == 0:
+            lie = _TEST_LIES[TEST_BAD_DRAFT]
+            lines = proposed.splitlines()
+            at = next((i + 1 for i, l in enumerate(lines) if "Status:" in l), 1)
+            proposed = "\n".join(lines[:at] + [lie] + lines[at:])
+            banner(f"TEST SWITCH ON ({TEST_BAD_DRAFT}): injected into first draft -> {lie}")
         last_draft = proposed
         print(f"\n[step {step}] PROPOSED OUTPUT:\n{proposed}")
 
@@ -227,6 +243,13 @@ def run(which: str = "happy") -> None:
         bounds.cost += (verdict["_usage"]["prompt"] * PRICE_IN
                         + verdict["_usage"]["completion"] * PRICE_OUT) / 1_000_000
         print(json.dumps({k: v for k, v in verdict.items() if k != "_usage"}, indent=2))
+
+        # Orchestration Map §5: log every verdict, pass or fail.
+        OUTPUT_DIR.mkdir(exist_ok=True)
+        with open(OUTPUT_DIR / "critic-log.jsonl", "a") as log:
+            log.write(json.dumps({"fixture": which, "revision": revisions,
+                                  **{k: v for k, v in verdict.items() if k != "_usage"}})
+                      + "\n")
 
         if verdict["verdict"] == "pass":
             # Loop Spec §3: "Escalate to human" is its own exit, not a success.
@@ -246,6 +269,18 @@ def run(which: str = "happy") -> None:
                              reason="validator passed", cost=bounds.cost)
             return
 
+        # Orchestration Map §5, tiered fail-action: a commitment (C), a confidential
+        # item (D) or anything actioned (E) is BLOCKED and escalated at once, no revision.
+        severe = sorted(set(verdict.get("failed_checks", [])) & BLOCK_CHECKS)
+        if severe:
+            reason = f"critic BLOCKED on check(s) {', '.join(severe)}: no revision, human must review"
+            banner(f"BLOCKED by critic (check {', '.join(severe)}). Escalating to a human "
+                   f"immediately, no revision. Run cost ≈ ${bounds.cost:.4f}")
+            emit_deliverable(which, last_draft, accepted=False,
+                             reason=reason, cost=bounds.cost)
+            return
+
+        # B (untraceable) / F (wrong exit): revise, up to the cap, then escalate.
         if revisions >= MAX_REVISIONS:
             reason = f"validator rejected {MAX_REVISIONS}x (revision cap)"
             banner(f"REVISION CAP hit ({MAX_REVISIONS}). Escalating to a human "

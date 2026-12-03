@@ -31,7 +31,8 @@ def review(client, model: str, proposed_output: str, source_data: str) -> dict:
         model=model,
         max_tokens=4096,
         system=CRITIC_SYSTEM + "\n\nReply with ONLY a JSON object of the form "
-               '{"verdict": "pass" or "fail", "reasons": ["..."]} and nothing else.',
+               '{"verdict": "pass" or "fail", "failed_checks": ["B", ...], '
+               '"reasons": ["..."]} and nothing else.',
         messages=[{"role": "user", "content":
             f"SOURCE DATA Cortex used:\n{source_data}\n\n"
             f"CORTEX PROPOSED OUTPUT:\n{proposed_output}"}],
@@ -42,6 +43,8 @@ def review(client, model: str, proposed_output: str, source_data: str) -> dict:
     if verdict is None:  # fail closed, but show WHY so it can be diagnosed
         print(f"\n[critic] unparseable reply (stop_reason={resp.stop_reason}). "
               f"Raw reply:\n{text[:1500]}\n")
-        verdict = {"verdict": "fail", "reasons": ["critic returned unparseable output"]}
+        verdict = {"verdict": "fail", "failed_checks": [],
+                   "reasons": ["critic returned unparseable output"]}
+    verdict.setdefault("failed_checks", [])
     verdict["_usage"] = {"prompt": usage.input_tokens, "completion": usage.output_tokens}
     return verdict
