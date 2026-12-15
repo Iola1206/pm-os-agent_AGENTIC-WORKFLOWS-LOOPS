@@ -33,16 +33,17 @@ Every bound below is enforced **outside the model**: a counter, a stopwatch, a b
 
 ### Permissions: just-in-time, not standing access
 
-Cortex holds no standing access. It gets **two short-lived keys, at two moments**:
+Cortex holds no standing access. It gets **short-lived keys, each only at the moment it's needed**:
 
 1. **A read key, when a request fires:** read-only, for that project only, with confidential roadmap sections removed by the tool. It expires when the run ends, and lets Cortex read its sources and draft the update.
 2. **A send key, only after a human approves:** a human reads the draft (risky bits first, then the read gate and the "no dates" confirmation) and clicks Approve or Decline. Only on Approve is a single-use key issued, scoped to *that* update and *that* channel, which expires on use.
+3. **A story key, only after a human clears a queued story batch:** a single-use, expiring authorization to create *that* approved batch, at *that* size (never more than the 10-story cap), in *that* project's tracker. Cortex never holds standing write access to Jira or the backlog.
 
 Cortex can read and draft, but it can never post on its own: the key to post doesn't exist until a human says yes. Even a confused or compromised Cortex can only do what its current tiny, short-lived key allows. That's why control starts at infrastructure, not in the prompt.
 
 **Approval design (so approval isn't a rubber stamp):** (1) a box at the top of the draft listing any dates, changed numbers and escalations; (2) Send stays hidden until the reviewer scrolls to the end and ticks "I've read this update"; (3) a specific confirmation of the high-stakes item, e.g. "This update commits to no dates ☐"; then Approve & send, or Decline.
 
-*Status: read-only tools and the roadmap lock are enforced today; the per-run read key comes with the swap from fixtures to real Jira/Drive/Gmail; the send key comes with send-on-approval (today a human posts by hand).*
+*Status: read-only tools and the roadmap lock are enforced today; the per-run read key comes with the swap from fixtures to real Jira/Drive/Gmail; the send key comes with send-on-approval (today a human posts by hand); the story key comes when approved stories are created in Jira (today stories are only queued for a human).*
 
 ## 2. Failure-mode register
 
