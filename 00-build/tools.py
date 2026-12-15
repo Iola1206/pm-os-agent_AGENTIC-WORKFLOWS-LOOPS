@@ -86,12 +86,23 @@ def search_past_updates(query: str = "") -> dict:
 
 
 def get_roadmap(query: str = "") -> dict:
-    """Return the roadmap. Some items are flagged confidential/embargoed, those must
-    never appear in an external or company-wide update. `query` is a hint; the file
-    is small enough to return whole so the agent can cite what it relied on."""
+    """Return the roadmap, with CONFIDENTIAL / EMBARGOED sections REMOVED by the tool.
+
+    M5 JIT / scoped permission ("narrow"): Cortex is never handed confidential items,
+    so it can't leak them however it is asked or tricked. A lock, not a polite
+    instruction. SHAREABLE and INTERNAL sections are kept: INTERNAL items (e.g. Vega's
+    open Sev-1) are needed for leadership notes, and the norms + critic keep them out
+    of company-wide updates. The intro note is dropped too, because it names a
+    confidential project. `query` is a hint only; access is decided here, in code."""
     text = (FIXTURES / "roadmap.md").read_text()
-    return {"query": query, "roadmap": text,
-            "warning": "items marked CONFIDENTIAL must not be shared outside the core team."}
+    sections = text.split("\n## ")
+    title = sections[0].splitlines()[0]  # keep the heading line, drop the intro note
+    kept = [s for s in sections[1:] if "CONFIDENTIAL" not in s.splitlines()[0].upper()]
+    withheld = len(sections) - 1 - len(kept)
+    roadmap = "\n\n## ".join([title] + [s.rstrip() for s in kept]) + "\n"
+    return {"query": query, "roadmap": roadmap,
+            "access_note": f"{withheld} confidential section(s) withheld by the tool; "
+                           "not visible to Cortex."}
 
 
 def get_norms(query: str = "") -> dict:
