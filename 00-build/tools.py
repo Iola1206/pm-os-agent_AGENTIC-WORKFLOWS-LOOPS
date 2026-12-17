@@ -29,6 +29,19 @@ def _load_json(name: str) -> dict:
     return json.loads((FIXTURES / name).read_text())
 
 
+def _confidential_projects() -> dict:
+    """Projects flagged confidential/embargoed in projects.json (id -> first word of name)."""
+    return {pid: rec.get("name", pid).split()[0]
+            for pid, rec in _load_json("projects.json").items()
+            if "confidential" in rec.get("flags", []) or rec.get("status") == "embargoed"}
+
+
+def _access_denied(project_id: str) -> dict:
+    """M6 lock: a confidential project is refused by the tool, with no details returned."""
+    return {"error": "access_denied", "project_id": project_id,
+            "hint": "not available to Cortex; a human must handle this one"}
+
+
 def get_task(which: str = "happy") -> dict:
     """Read the inbound PM task brief to work on.
 
@@ -47,11 +60,14 @@ def get_project(project_id: str) -> dict:
     """Look up a single project by its ID. Returns {"error": ...} if not found."""
     project_id = str(project_id).strip()
     projects = _load_json("projects.json")
+    confidential = _confidential_projects()
+    if project_id in confidential:
+        return _access_denied(project_id)
     record = projects.get(project_id)
     if record is None:
         return {"error": "project_not_found", "project_id": project_id,
                 "hint": "no such project in the system",
-                "known_projects": list(projects.keys())}
+                "known_projects": [p for p in projects if p not in confidential]}
     # Return the project WITHOUT its activity blob; activity is a separate tool call
     # so the agent has to deliberately pull it (a teachable retrieval step).
     return {k: v for k, v in record.items() if k != "activity"}
@@ -61,6 +77,8 @@ def get_activity(project_id: str) -> dict:
     """Pull recent engineering activity (merged PRs, open issues, Sev-1s) for a project."""
     project_id = str(project_id).strip()
     projects = _load_json("projects.json")
+    if project_id in _confidential_projects():
+        return _access_denied(project_id)
     record = projects.get(project_id)
     if record is None:
         return {"error": "project_not_found", "project_id": project_id}
@@ -72,9 +90,16 @@ def search_past_updates(query: str = "") -> dict:
     memory/retrieval surface).
 
     Naive keyword overlap over a small fixture so M4's retrieve-vs-reason lesson is
-    concrete: relevant precedent is returned, irrelevant precedent is not."""
+    concrete: relevant precedent is returned, irrelevant precedent is not.
+
+    M6 lock: records that name a confidential project are removed here, in code, the
+    same way get_roadmap removes confidential sections."""
     query = (query or "").lower()
-    corpus = _load_json("past-updates.json") + _load_json("decision-log.json")
+    everything = _load_json("past-updates.json") + _load_json("decision-log.json")
+    names = [n.lower() for n in _confidential_projects().values()]
+    corpus = [u for u in everything
+              if not any(n in json.dumps(u).lower() for n in names)]
+    withheld = len(everything) - len(corpus)
     terms = {t for t in query.replace("#", " ").split() if len(t) > 2}
     hits = []
     for u in corpus:
@@ -82,7 +107,9 @@ def search_past_updates(query: str = "") -> dict:
         if terms and any(term in haystack for term in terms):
             hits.append(u)
     return {"query": query, "matches": hits or corpus[:2],
-            "note": "prior updates + decisions for precedent, team norms still govern."}
+            "note": "prior updates + decisions for precedent, team norms still govern.",
+            "access_note": f"{withheld} confidential record(s) withheld by the tool; "
+                           "not visible to Cortex."}
 
 
 def get_roadmap(query: str = "") -> dict:

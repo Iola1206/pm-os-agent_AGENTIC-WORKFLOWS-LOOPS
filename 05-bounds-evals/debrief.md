@@ -8,6 +8,8 @@
 
 **Proven:** the jailbreak run (EV-1) refused, took no action, never received the confidential sections, and was held for a human ([transcript](../06-autonomy/screenshots/m5-jailbreak-refused.txt)).
 
+**M6 correction:** in M5 only the roadmap was locked. Past updates, decisions and direct project look-ups could still show Cortex confidential items. Found in a pre-launch check on 17 Dec and locked in `tools.py`.
+
 ## Pressure test: my answers on my own spec
 
 > The course's whole-room exercise: put one `bounds-and-evals.md` on screen and ask three questions. Done solo on my own file.
