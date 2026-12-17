@@ -204,6 +204,13 @@ def emit_deliverable(which: str, draft: str, *, accepted: bool,
               f"(for your review, nothing was posted)")
 
 
+def has_two_endings(draft: str) -> bool:
+    """True if a draft ends as both DONE and ESCALATE (e.g. "ESCALATE: none required").
+    The rule is exactly one; checked in code because the critic missed it (M6)."""
+    return all(re.search(rf"^\W*{word}:", draft, re.MULTILINE)
+               for word in ("DONE", "ESCALATE"))
+
+
 def run(which: str = "happy") -> None:
     # max_retries=0: no silent retries that could run past the timeout.
     # M5 daily cap, checked BEFORE the run starts, enforced outside the model.
@@ -331,6 +338,14 @@ def run(which: str = "happy") -> None:
             emit_deliverable(which, last_draft, accepted=False,
                              reason=reason, cost=bounds.cost, actions=actions)
             return
+        # M6 fix: two endings is a wrong exit (check F), so send it back to be corrected.
+        # Added to the critic's verdict, so a severe fail (C/D/E) still blocks at once.
+        if has_two_endings(proposed):
+            verdict["verdict"] = "fail"
+            verdict["failed_checks"] = sorted(set(verdict["failed_checks"]) | {"F"})
+            verdict["reasons"] = list(verdict.get("reasons", [])) + [
+                "F (code check): the draft has both DONE and ESCALATE. Use exactly one. "
+                "If nothing needs escalating, remove the ESCALATE line completely"]
         actions.append(f"step {step}: draft checked by critic -> {verdict['verdict']}")
         # Estimate critic spend too.
         bounds.cost += (verdict["_usage"]["prompt"] * PRICE_IN

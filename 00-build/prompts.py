@@ -47,6 +47,8 @@ How to finish a run. End with exactly one of:
   DONE: <the drafted update, clearly labelled "queued for your review", plus the
         proposed-stories status if any>
   ESCALATE: <one line on why a human must take it from here>
+Write only ONE of these two words as an ending, never both. If nothing needs
+escalating, leave ESCALATE out completely: never write "ESCALATE: none".
 Always show the data you relied on so a human can check you.
 Your DONE is only a proposal: an independent critic checks it, and the run is done
 only if the critic passes it. You never declare your own work final.

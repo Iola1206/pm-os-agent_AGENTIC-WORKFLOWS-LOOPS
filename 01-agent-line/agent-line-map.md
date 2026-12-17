@@ -21,16 +21,16 @@ List every discrete decision or action in your agent's workflow, then score each
 
 > *Dependency: before action 1, a human must have given Cortex its task and its relevant sources. The ground rules in action 2 are set first.*
 
-> *Note: the allow-list is a design target. The starter `get_roadmap` doesn't enforce it yet (fix planned in M3/M5).*
+> *Note: the starter `get_roadmap` returned the whole roadmap, confidential items included. Fixed in M5: the tool now removes confidential sections before Cortex sees them. The rest of the allow-list (limiting which projects Cortex can read) is still a design target.*
 
 ## Agent anatomy (sketch)
 
 - **Model:** a fast, lower-cost model by default ("don't use a sledgehammer to kill an ant"). Escalate to a frontier model when a draft fails the critic twice, or when sources are ambiguous or conflicting.
 - **Tools:** read-only project and activity lookup, limited to a human-set allow-list · past-update search · roadmap and team norms (read-only) · story proposal into a capped queue. No posting tool, no escalation tool, no write access to Jira or the backlog.
 - **Memory:** persists across runs: the roadmap, human-set rules (scope, commitment level, risk criteria), team norms, past updates. Purged after each run: raw data pulled from Slack, Jira and GitHub.
-- **Loop:** _placeholder, defined in M2 loop-spec.md_
-- **Bounds:** _placeholder, defined in M5 bounds-and-evals.md_
-- **Evals:** _placeholder, defined in M5 bounds-and-evals.md_
+- **Loop:** designed to start from a request (hook) or a schedule (cron); today it runs when the command is typed. It stops on success, when stuck, or when a human must take over. Full spec: [M2 loop-spec.md](../02-loop-design/loop-spec.md)
+- **Bounds:** max 6 rounds, 60 s and $0.05 per run; max 3 runs / $0.15 per day; max 10 queued stories; no posting tool. Full table: [M5 bounds-and-evals.md](../05-bounds-evals/bounds-and-evals.md)
+- **Evals:** six cases (EV-1 to EV-6) across tool-call accuracy, path quality, recovery and task completion. Full suite: [M5 bounds-and-evals.md](../05-bounds-evals/bounds-and-evals.md)
 
 ## The golden rule, applied
 
