@@ -27,7 +27,7 @@ _Build status: designed, not built yet. Today Cortex runs when the command is ty
 
 **Outcome:** the tasks asked for (e.g. the weekly leadership update and proposed sprint stories) are executed in line with the instruction and the data provided.
 
-**Done means:** the draft is held for human review and the stories are queued for approval. **Nothing is posted or sent**; Cortex never sends.
+**Done means:** the draft is placed unsent in Slack or email (today: saved for review) and the stories are queued for approval. **Nothing goes out until a human approves**; Cortex sends only after that approval, and only once send-on-approval has been thoroughly tested before launch.
 
 **Who says it's done (self-validation):** the **critic**, not Cortex. Cortex does its part, and the critic compares what Cortex did with what the instruction actually required. If the critic fails it, it isn't done: Cortex says it failed and why.
 
@@ -35,7 +35,7 @@ _Build status: designed, not built yet. Today Cortex runs when the command is ty
 
 | Condition | What it looks like | What happens |
 |---|---|---|
-| **Success** | The critic passes the draft | Stop at the HITL checkpoint: the draft is held for review and stories queued for approval; nothing posted |
+| **Success** | The critic passes the draft | Stop at the HITL checkpoint: the draft is held for review (unsent) and stories queued for approval; nothing sent until a human approves |
 | **Stuck / give up** | **Data can't be pulled after 3 attempts** (often temporary, so one extra try) · **the critic rejects the draft after 2 revisions** | Stop and flag the failure with the reason. Cortex doesn't send any notification itself |
 | **Escalate to human** | A **confidential** item would appear in the update · the update would **commit to a date** · the **story batch exceeds the cap** (10) · a **Sev-1 or launch hold** is found · **sources conflict** (so a human can correct the source) · a **possible duplicate**: a different ID but a similar ask | Stop and flag to a human, who decides. This ties to the HITL checkpoints on the M1 agent line (actions 5, 6, 7 and 8) |
 

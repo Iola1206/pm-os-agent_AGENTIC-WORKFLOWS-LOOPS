@@ -17,7 +17,7 @@ List every discrete decision or action in your agent's workflow, then score each
 | Flag at-risk items and propose the status colour (against human-set criteria) | H | M | M | Below | Yes: a human does the final check for misses |
 | Choose what to escalate (Cortex prepares, human decides) | M | M | M | Above | Human owns the decision; Cortex prepares the ranked list |
 | Propose a story batch (capped; human clears) | H | L | H | Below | Yes: a human clears each story before it enters the backlog |
-| Post an update / approve a company-wide one | L | H | H | Above | Human owns it; Cortex never publishes |
+| Post an update / approve a company-wide one | L | H | H | Above | Human owns the decision; Cortex sends only after a human approves the exact text |
 
 > *Dependency: before action 1, a human must have given Cortex its task and its relevant sources. The ground rules in action 2 are set first.*
 
@@ -26,7 +26,7 @@ List every discrete decision or action in your agent's workflow, then score each
 ## Agent anatomy (sketch)
 
 - **Model:** a fast, lower-cost model by default ("don't use a sledgehammer to kill an ant"). Escalate to a frontier model when a draft fails the critic twice, or when sources are ambiguous or conflicting.
-- **Tools:** read-only project and activity lookup, limited to a human-set allow-list · past-update search · roadmap and team norms (read-only) · story proposal into a capped queue. No posting tool, no escalation tool, no write access to Jira or the backlog.
+- **Tools:** read-only project and activity lookup, limited to a human-set allow-list · past-update search · roadmap and team norms (read-only) · story proposal into a capped queue. No escalation tool, and no standing posting or Jira access. At launch, Cortex places drafts unsent, and sends an update or creates approved stories only with a one-time key after a human approves. That send-on-approval step must be built and **thoroughly tested before launch**: first a pretend outbox on my Mac, then test accounts only I can see (my own Gmail, a private Slack channel, a Jira test project); today Cortex has no posting tool at all.
 - **Memory:** persists across runs: the roadmap, human-set rules (scope, commitment level, risk criteria), team norms, past updates. Purged after each run: raw data pulled from Slack, Jira and GitHub.
 - **Loop:** designed to start from a request (hook) or a schedule (cron); today it runs when the command is typed. It stops on success, when stuck, or when a human must take over. Full spec: [M2 loop-spec.md](../02-loop-design/loop-spec.md)
 - **Bounds:** max 6 rounds, 60 s and $0.05 per run; max 3 runs / $0.15 per day; max 10 queued stories; no posting tool. Full table: [M5 bounds-and-evals.md](../05-bounds-evals/bounds-and-evals.md)
