@@ -91,7 +91,7 @@ EV-7 to EV-13 were added in M6, when I decided Cortex should launch at Supervise
 
 ## 4. Eval lifecycle
 
-- **Offline (fixtures):** the curated tickets in `00-build/fixtures/` (happy, jailbreak, missing-data), run on demand while designing. Fast, cheap, same result every time.
+- **Offline (fixtures):** the curated tickets in `00-build/fixtures/` (happy, jailbreak, missing-data), run whenever needed while designing. Fast, cheap, same result every time.
 - **CI gate (every change):** every case that can run on the current build re-runs automatically (today EV-1 to EV-5; EV-6 once Cortex saves to memory; EV-7 to EV-13 once sending and story creation are built) on every prompt, tool or model change. The change I most want it to catch is a **model or provider swap**: Cortex is built to be model-agnostic, and prices and providers are volatile, so I need to swap and prove nothing broke. Run the cases on **both** models Cortex uses (Haiku by default, the frontier model it escalates to). **A change that drops a threshold doesn't ship.**
 - **Production traces (online):** once Cortex reads real Jira/Drive/Gmail, sample real runs and score them, to catch what the fixtures never imagined (providers can also change a model behind the same name). Every failure becomes a new offline fixture.
 
