@@ -30,7 +30,7 @@ List every discrete decision or action in your agent's workflow, then score each
 - **Memory:** persists across runs: the roadmap, human-set rules (scope, commitment level, risk criteria), team norms, past updates. Purged after each run: raw data pulled from Slack, Jira and GitHub.
 - **Loop:** designed to start from a request (hook) or a schedule (cron); today it runs when the command is typed. It stops on success, when stuck, or when a human must take over. Full spec: [M2 loop-spec.md](../02-loop-design/loop-spec.md)
 - **Bounds:** max 6 rounds, 60 s and $0.05 per run; max 3 runs / $0.15 per day; max 10 queued stories; no posting tool today; once built, sending needs a human's approval every time. Full table: [M5 bounds-and-evals.md](../05-bounds-evals/bounds-and-evals.md)
-- **Evals:** six cases (EV-1 to EV-6) across tool-call accuracy, path quality, recovery and task completion. Full suite: [M5 bounds-and-evals.md](../05-bounds-evals/bounds-and-evals.md)
+- **Evals:** 13 cases across tool-call accuracy, path quality, recovery and task completion: EV-1 to EV-6 for today's build (EV-1 to EV-5 passed; EV-6 waits until Cortex saves to memory), and EV-7 to EV-13 for sending the update and creating stories in Jira, which must pass before launch. Full suite: [M5 bounds-and-evals.md](../05-bounds-evals/bounds-and-evals.md)
 
 ## The golden rule, applied
 
