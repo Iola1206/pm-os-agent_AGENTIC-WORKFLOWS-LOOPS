@@ -8,6 +8,8 @@
 
 Cortex is a PM chief-of-staff agent. I give it a request, such as "write this week's leadership update and suggest next-sprint stories". It reads the project status, engineering activity, past updates, roadmap and team norms, then queues up to 10 suggested stories and drafts the update. An independent critic checks that every figure traces to a source, no dates are committed and nothing confidential is named. Cortex then stops for me to review. It has no tool to post, so nothing goes out without a human. Today it runs on practice data, when I type the command.
 
+**Where the suggested stories are:** in the prototype, the "queue" is the list of proposed stories in the saved draft (`00-build/run-output/`). The 10-story limit is enforced in code, but nothing is stored in a separate queue or created in Jira; a human creates approved stories by hand. A real approval queue comes with the Jira story step, which must pass EV-11, EV-12 and EV-13 (only the approved project, exactly the approved stories, no duplicates if Jira fails) before launch.
+
 ## How you built it
 
 - **Coding agent:** Claude, directed in plain language. I used the course model's instructions.

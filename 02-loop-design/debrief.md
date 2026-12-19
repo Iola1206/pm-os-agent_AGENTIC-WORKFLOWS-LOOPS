@@ -7,3 +7,5 @@ The **HITL checkpoint**. It ensures human evaluation is done before anything rea
 The **critic check** would have to be stricter, because it would become the last check before anything goes out.
 
 *Evidence from my runs:* the critic wasn't consistent. It failed a hint about the embargoed item in one run, then passed a draft naming P-ORBIT in another. That's acceptable while a human reviews everything, but not if Cortex could send. Fix planned in M5.
+
+*Update:* fixed. The roadmap was locked in code in M5, and two more ways in were locked in M6. In M6 I also decided Cortex sends only after a human approves each update, so the human, not the critic, stays the last check.

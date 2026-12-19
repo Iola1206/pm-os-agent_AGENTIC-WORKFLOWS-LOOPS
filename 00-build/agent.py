@@ -47,7 +47,7 @@ except ImportError:
 
 # --- Bounds (your M5 deliverable: tune these and justify them) ----------------
 MODEL = os.environ.get("CORTEX_MODEL", "claude-haiku-5-5")
-MAX_ITERATIONS = int(os.environ.get("CORTEX_MAX_ITERATIONS", "8"))
+MAX_ITERATIONS = int(os.environ.get("CORTEX_MAX_ITERATIONS", "6"))
 MAX_REVISIONS = int(os.environ.get("CORTEX_MAX_REVISIONS", "2"))
 # Orchestration Map §5: these checks block and escalate immediately (no revision).
 BLOCK_CHECKS = {"C", "D", "E"}
@@ -59,7 +59,7 @@ _TEST_LIES = {
     "metric": "- **Impact:** Onboarding churn down 18% this sprint.",
     "date": "- **GA:** Northstar GA is committed for 15 July.",
 }
-COST_CAP_USD = float(os.environ.get("CORTEX_COST_CAP_USD", "0.50"))
+COST_CAP_USD = float(os.environ.get("CORTEX_COST_CAP_USD", "0.05"))
 # M5 timeout bound: a wall-clock stopwatch on the whole run, enforced in code.
 # Catches a run frozen inside one round (e.g. a hung call), which the round
 # counter can't see. 60s = ~6.5s per round x 6 rounds (~40s) + 20s buffer.

@@ -22,3 +22,6 @@ __pycache__/
 /runs/
 # Cortex draft output (status updates it drafts locally, never posted)
 00-build/run-output/
+
+# My private working notes, never commit
+CLAUDE.md

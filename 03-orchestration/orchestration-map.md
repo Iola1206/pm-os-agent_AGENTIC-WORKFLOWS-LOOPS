@@ -102,7 +102,7 @@ Cortex queues the stories first, then writes the update that links to them. An E
 
 | Limit | Value | What it protects |
 |---|---|---|
-| **Per run (to enforce in M5)** | **$0.05**, currently $0.50 in `.env` | Stops a single run looping; about 6 times the worst observed run ($0.008), leaving headroom for longer real-data runs |
+| **Per run** | **$0.05**, enforced in M5 | Stops a single run looping; about 6 times the worst observed run ($0.008), leaving headroom for longer real-data runs |
 | **Per month** (Anthropic Console) | **$5** | Caps total spend |
 
 **Takeaway:** the critic costs at most about 2.5 times a single-agent run, still under 1 US cent per task on Haiku with dummy data, and adds up to a minute before a draft that then waits for human review anyway. The latency is acceptable; a small price for nothing reaching leadership unchecked.
