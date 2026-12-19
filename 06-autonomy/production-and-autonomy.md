@@ -53,6 +53,7 @@ Cortex does two jobs, and each sits on its own rung of the ladder:
   - **Pause:** cancel the API key in the Anthropic Console, and Cortex can't run.
   - **Recover:** read "Why it was held" and "Work already done", fix the cause, reject any queued stories that aren't wanted, then run it again.
   - **Undo a bad change:** go back to the last good version on GitHub.
+  - **Alerts:** before launch, an escalated or blocked run sends a message to the on-call owner. Today I check the run output myself.
 
 ## ROI metrics (beyond adoption & tokens)
 
@@ -62,6 +63,8 @@ Cortex does two jobs, and each sits on its own rung of the ladder:
 | **Outcome:** task completion rate | Not measured yet | ≥ 90% |
 | **Cost-to-serve:** model cost plus human review time per finished update | ~£94 per update: 1.5 hours of PM time at £62.50/hour (AI chat tool baseline). Cortex model ≈ $0.004 per run (under a penny); review time not measured yet | ~£31 per update: 30 min of review at £500/day (£62.50/hour), plus under a penny of model cost. Saves ~£62.50 a week, about £3,000 a year per PM (48 weeks); ~£30,000 across 10 PMs. Review time tracked for every run |
 | **Trust incidents:** number and severity of out-of-bounds actions | 0 posted | 0 |
+
+**Not yet included:** time spent handling escalations. The timed trial will measure the escalation rate alongside review time.
 
 **Why the baseline is a PM with an AI chat tool, not "by hand":** that's what people actually do today, so it's the honest comparison. Both 1.5 hours and 30 minutes are my estimates, so the first step is to time a few updates done the current way and a few done with Cortex. The review is a quick check, not redoing the work: the critic has already checked every figure against its source. Review time is the bigger cost, not the model, and it should shrink as trust builds, which is where the saving grows (15 minutes of review would save ~£3,750 a year per PM). The value isn't only time: unlike a chat tool, Cortex gathers the sources itself, shows where every figure came from, has an independent check, and keeps confidential projects out in code.
 
